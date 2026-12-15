@@ -50,6 +50,16 @@ def test_parse_rejects(bad):
         T.parse(bad)
 
 
+def test_parse_rejects_deep_nesting():
+    with pytest.raises(T.ParseError, match="nested too deeply"):
+        T.parse("(" * 1000 + "x" + ")" * 1000)
+    with pytest.raises(T.ParseError, match="nested too deeply"):
+        T.parse("f(" * 400 + "x" + ")" * 400)
+    with pytest.raises(T.ParseError, match="nested too deeply"):
+        T.parse("-" * 400 + "x")
+    assert T.parse("(" * 10 + "x" + ")" * 10) == T.Var("x")
+
+
 def test_equation_needs_one_equals():
     with pytest.raises(T.ParseError):
         T.parse_equation("x + y")

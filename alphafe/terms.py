@@ -123,6 +123,9 @@ def _tokenize(text: str) -> list[str]:
     return tokens
 
 
+MAX_NESTING_DEPTH = 100
+
+
 class _Parser:
     """Recursive-descent parser.
 
@@ -142,6 +145,15 @@ class _Parser:
     def __init__(self, tokens: list[str]):
         self.toks = tokens
         self.pos = 0
+        self.depth = 0
+
+    def _enter(self) -> None:
+        self.depth += 1
+        if self.depth > MAX_NESTING_DEPTH:
+            raise ParseError("expression nested too deeply")
+
+    def _leave(self) -> None:
+        self.depth -= 1
 
     def peek(self) -> str | None:
         return self.toks[self.pos] if self.pos < len(self.toks) else None
@@ -159,12 +171,16 @@ class _Parser:
             raise ParseError(f"expected {tok!r} but found {got!r}")
 
     def expr(self) -> Term:
-        left = self.term()
-        while self.peek() in ("+", "-"):
-            op = self.take()
-            right = self.term()
-            left = Add(left, right) if op == "+" else Sub(left, right)
-        return left
+        self._enter()
+        try:
+            left = self.term()
+            while self.peek() in ("+", "-"):
+                op = self.take()
+                right = self.term()
+                left = Add(left, right) if op == "+" else Sub(left, right)
+            return left
+        finally:
+            self._leave()
 
     def _starts_factor(self) -> bool:
         tok = self.peek()
@@ -196,7 +212,11 @@ class _Parser:
     def unary(self) -> Term:
         if self.peek() == "-":
             self.take()
-            return Neg(self.unary())
+            self._enter()
+            try:
+                return Neg(self.unary())
+            finally:
+                self._leave()
         return self.power()
 
     def power(self) -> Term:

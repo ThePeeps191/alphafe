@@ -43,7 +43,13 @@ from .algebra import (
 )
 
 X = ("v", "x")
-PARAM_DISPLAY_NAMES = "cdkmnpqrs"
+PARAM_DISPLAY_NAMES = "cdkmnpqrsabegh"  # every constant letter; first nine keep the old order
+
+
+def _param_display_name(index: int) -> str:
+    if index >= len(PARAM_DISPLAY_NAMES):
+        raise ValueError("too many parameters to display (at most 14)")
+    return PARAM_DISPLAY_NAMES[index]
 
 
 # ---------------------------------------------------------------------------
@@ -357,7 +363,7 @@ def make_family(expr: Poly) -> Family:
         for i, value in enumerate(offset):
             canonical = canonical + (xp ** i) * value
         for j, row in enumerate(basis):
-            name = Poly.named(PARAM_DISPLAY_NAMES[j])
+            name = Poly.named(_param_display_name(j))
             for i, value in enumerate(row):
                 canonical = canonical + name * (xp ** i) * value
         while offset and offset[-1] == 0 and all(r[len(offset) - 1] == 0 for r in basis):
@@ -369,7 +375,7 @@ def make_family(expr: Poly) -> Family:
     for mono, _ in expr.key:
         for atom, _ in mono:
             if atom[0] == "c" and atom not in renaming:
-                renaming[atom] = Poly.named(PARAM_DISPLAY_NAMES[len(renaming)])
+                renaming[atom] = Poly.named(_param_display_name(len(renaming)))
     return Family(expr.replace_atoms(renaming), None)
 
 

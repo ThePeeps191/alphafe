@@ -97,6 +97,17 @@ def test_family_canonical_forms_agree():
     assert str(make_family(P("a*x + b"))) == "f(x) = cx + d"
 
 
+def test_families_with_more_than_nine_parameters_have_display_names():
+    ten = parse_solution_set(["f(x) = a + b*x + c*x^2 + d*x^3 + e*x^4 + g*x^5 + h*x^6 + k*x^7 + m*x^8 + n*x^9"])
+    fam = ten.families[0]
+    assert fam.n_params == 10
+    assert len(fam.describe().split("constants ", 1)[1].split(", ")) == 10
+    # The non-affine path renames parameters too.
+    curve = make_family(P("a*x + b*x^2 + c*x^3 + d*x^4 + e*x^5 + g*x^6 + h*x^7 + k*x^8 + m*x^9 + n^2"))
+    assert curve.n_params == 10
+    assert len(curve.describe().split("constants ", 1)[1].split(", ")) == 10
+
+
 def test_family_with_a_free_coefficient_is_recognised():
     assert make_family(P("x^2 - a^2 + b")) == make_family(P("x^2 + c"))
     assert make_family(P("x + a - 2b")) == make_family(P("x + c"))
